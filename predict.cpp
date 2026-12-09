@@ -17,8 +17,8 @@ bool predict::parsing()
 		std::string theta1, theta0;
 		if (std::getline(ss, theta1, ',') && std::getline(ss, theta0))
 		{
-			_thetas[0] = std::stoi(theta0);
-			_thetas[1] = std::stoi(theta1);
+			_thetas[0] = std::stod(theta0);
+			_thetas[1] = std::stod(theta1);
 		}
 	}
 	std::cout << "thetas extraits: " << _thetas[0] << "," << _thetas[1] << std::endl;
@@ -27,7 +27,7 @@ bool predict::parsing()
 
 void predict::estimated_price(unsigned int kilometrage)
 {
-	(void)_train_results;
+	std::cout << BOLD << "================ predict exec ================" << RESET << std::endl;
 	_km = kilometrage;
 	_estimatedprice = _thetas[0] + (_thetas[1] * _km);
 	std::cout << "prix estimé: " << _estimatedprice << std::endl;

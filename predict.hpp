@@ -11,7 +11,7 @@
 class predict
 {
 	private:
-		int _thetas[2] = {0, 0};
+		double _thetas[2] = {0, 0};
 		std::ifstream &_train_results;
 		int _km = 0;
 		int _estimatedprice = 0;
