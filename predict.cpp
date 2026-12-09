@@ -8,7 +8,7 @@ bool predict::parsing()
 {
 	if (!_train_results.is_open())
 		return true;
-	std::getline(_train_results)
+	// std::getline(_train_results)
 	return true;
 }
 
