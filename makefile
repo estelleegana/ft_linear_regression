@@ -2,7 +2,7 @@
 NAME_train = train
 NAME_predict = predict
 CC = c++
-FLAGS = -std=c++20 -Wall -Wextra -Werror -g -fsanitize=address
+FLAGS = -std=c++20 -Wall -Wextra -Werror -g -fsanitize=address 
 SRC_train = train.cpp 
 SRC_predict = predict.cpp
 

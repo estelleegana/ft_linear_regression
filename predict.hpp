@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <fstream>
+#include <sstream>
 
 #define BOLD "\033[1m"
 #define RESET "\033[0m"
@@ -10,13 +11,19 @@
 class predict
 {
 	private:
-		unsigned int _thetas[2] = {0, 0};
+		int _thetas[2] = {0, 0};
 		std::ifstream &_train_results;
+		int _km = 0;
+		int _estimatedprice = 0;
 
 	public:
-		predict(std::ifstream &train_results);
+		predict(std::ifstream &train_results, int km);
 		~predict();
 
 		bool parsing();
-		unsigned int estimated_price(unsigned int);
+		void estimated_price(unsigned int);
 };
+
+//descente de gradient :
+//normer pour que l'ecart type se rapproche de 1
+//
