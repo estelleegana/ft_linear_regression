@@ -3,6 +3,7 @@
 #include <iostream>
 #include <fstream>
 #include <sstream>
+#include <iomanip>//setprecision
 
 #define BOLD "\033[1m"
 #define RESET "\033[0m"
@@ -13,15 +14,15 @@ class predict
 	private:
 		double _thetas[2] = {0, 0};
 		std::ifstream &_train_results;
-		int _km = 0;
+		unsigned int _km = 0;
 		double _estimatedprice = 0;
 
 	public:
-		predict(std::ifstream &train_results, int km);
+		predict(std::ifstream &train_results, unsigned int km);
 		~predict();
 
 		bool parsing();
-		void estimated_price(unsigned int);
+		void estimated_price();
 };
 
 //descente de gradient :

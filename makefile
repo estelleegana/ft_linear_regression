@@ -26,6 +26,6 @@ clean:
 	rm -rf $(OBJ_predict) $(OBJ_train)
 
 fclean: clean
-	rm -rf $(NAME_predict) $(NAME_train)
+	rm -rf $(NAME_predict) $(NAME_train) thetas.csv
 
 re: fclean all

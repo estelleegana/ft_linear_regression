@@ -2,11 +2,11 @@
 
 #include <iostream>
 #include <cstring>
-#include <string>
 #include <fstream>
 #include <vector>
 #include <sstream>
 #include <cmath>
+#include <iomanip>//setprecision
 
 #define BOLD "\033[1m"
 #define RESET "\033[0m"
@@ -19,7 +19,7 @@ class train
 		int _iterations = 0;
 		double _learningRate = 0;
 
-		std::vector<std::pair<int,int>> _kilometrageprix;
+		std::vector<std::pair<double,double>> _kilometrageprix;
 		unsigned int _m = 0;
 		double _km_moyenne = 0;
 		double _km_ecarttype = 0;

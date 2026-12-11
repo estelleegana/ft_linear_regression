@@ -1,5 +1,5 @@
 #include "train.hpp"
-// <<<<<<< HEAD
+
 // ========================= CONSTRUCTEURS DESTRUCTEURS =========================
 train::train(std::ifstream &data, int iterations, double learningRate) : _data_file(data), _iterations(iterations), _learningRate(learningRate) {}
 train::~train() {}
@@ -8,10 +8,12 @@ train::~train() {}
 // ========================= PARSING =========================
 int train::parse()
 {
-	// std::cout << BOLD << "================ training parsing ================" << RESET << std::endl;
 	// parser le fichier
 	std::string line;
 	getline(_data_file, line);
+	if (line.empty())
+		return (std::cout << "Header csv manquant, entrainement impossible" << std::endl, 0);
+		
 	while (getline(_data_file, line))
 	{
 		std::stringstream ss(line);
@@ -23,27 +25,30 @@ int train::parse()
 
 	//calculer les utils des kms
 	_m = _kilometrageprix.size();
-	for (std::pair<int, int> &paire : _kilometrageprix)
+	if (_m <= 0)
+		return (std::cout << "Entrainement impossible: Echantillon vide" << std::endl, 0);
+	for (std::pair<double, double> &paire : _kilometrageprix)
 		_km_moyenne += paire.first;
 	_km_moyenne = _km_moyenne /_m;
 	
-	for (std::pair<int, int> &paire : _kilometrageprix)
+	for (std::pair<double, double> &paire : _kilometrageprix)
 		_km_ecarttype += std::pow((paire.first -_km_moyenne), 2);
 	_km_ecarttype = _km_ecarttype / _m;
 	_km_ecarttype = std::pow(_km_ecarttype, 0.5);
+	if (_km_ecarttype <= 0)
+		return (std::cout << "Entrainement impossible: km tous identiques" << std::endl, 0);
 
 	//calculer les utils des prix
-	for (std::pair<int, int> &paire : _kilometrageprix)
+	for (std::pair<double, double> &paire : _kilometrageprix)
 		_prix_moyenne += paire.second;
 	_prix_moyenne = _prix_moyenne /_m;
 	
-	for (std::pair<int, int> &paire : _kilometrageprix)
+	for (std::pair<double, double> &paire : _kilometrageprix)
 	_prix_ecarttype += std::pow((paire.second -_prix_moyenne), 2);
 	_prix_ecarttype = _prix_ecarttype / _m;
 	_prix_ecarttype = std::pow(_prix_ecarttype, 0.5);
-
-	// std::cout << "km : m, et = " << _km_moyenne << " et " << _km_ecarttype << std::endl;
-	// std::cout << "prix : m, et = " << _prix_moyenne << " et " << _prix_ecarttype << std::endl;
+	if (_prix_ecarttype <= 0)
+		return (std::cout << "Entrainement impossible: prix tous identiques" << std::endl, 0);
 	return 1;
 }
 
@@ -65,39 +70,47 @@ double train::norme_prix(int prix)
 
 void train::training()
 {
-	// std::cout << BOLD << "================ training exec ================" << RESET << std::endl;
-
-	double tmpt1 = 0;
-	double tmpt0 = 0;
-	double grad_t1 = 0;
-	double grad_t0 = 0;
-	double delta = 0;
-	double estimatedprice = 0;
-	// double totaldelta = 0;
+	double tmpt1 = 0.0;
+	double tmpt0 = 0.0;
+	double grad_t1 = 0.0;
+	double grad_t0 = 0.0;
+	double delta = 0.0;
+	double mse = 0.0;
+	double mse_prev = std::numeric_limits<double>::infinity();
+	double estimatedprice = 0.0;
+	double seuil = 1e-12;
 
 	for (int i = 0; i < _iterations; i++)
 	{
 		grad_t1 = 0;
 		grad_t0 = 0;
-		for (std::pair<int, int> &paire : _kilometrageprix)
+		mse = 0.0;
+		for (std::pair<double, double> &paire : _kilometrageprix)
 		{
 			//prediction
 			estimatedprice = tmpt1 * norme_km(paire.first) + tmpt0;
 			//erreur
 			delta = estimatedprice - norme_prix(paire.second);
-			// totaldelta = totaldelta + delta;
-			// std::cout << "prix estimé : " << estimatedprice << ", erreur : " << delta << std::endl;
-			//contribution aux gradients
+			mse += delta * delta;
 			//calcul des gradients (position par rapport au reel, b indique si la courbe est trop basse ou pas, a la pente)
 			grad_t1 += (delta * norme_km(paire.first)) / _m;
 			grad_t0 += delta / _m;
-			
+		}
+		//erreur quadratique moyenne (convergence)
+		mse /= _m;
+		if (std::abs(mse - mse_prev) < seuil)
+			break;
+		//protection taux d'apprentissage
+		if (mse_prev < mse)
+		{
+			std::cerr << "Divergence: learning rate trop eleve" << std::endl;
+			exit(1);
 		}
 		//actualisation (theta_new = theta_ancien - lR * grad)
 		tmpt0 -= _learningRate * grad_t0;
 		tmpt1 -= _learningRate * grad_t1;
+		mse_prev = mse;
 	}
-
 	//denormalisation
 	_theta1 = tmpt1 * _prix_ecarttype / _km_ecarttype;
 	_theta0 = _prix_moyenne + (_prix_ecarttype * tmpt0) - (_theta1 * _km_moyenne);
@@ -106,7 +119,7 @@ void train::training()
 	if (!thetas.is_open())
 		std::cerr << "Error: can't create output file\n";
 	thetas << "theta1,theta0\n";
-	thetas << std::fixed << std::setprecision(2) << _theta1 << "," << _theta0;
+	thetas << std::fixed << std::setprecision(18) << _theta1 << "," << _theta0;
 }
 
 int main(int argc, char **argv)
@@ -118,19 +131,31 @@ int main(int argc, char **argv)
 	{
 		std::ifstream data(argv[1]);
 		if (!data.is_open())
-			throw std::invalid_argument("");
+			throw std::invalid_argument("Impossible d'ouvrir le fichier");
 		int it = std::stoi(argv[2]);
+		if (it <= 0)
+			throw std::invalid_argument("Le nombre d'iterations doit etre positif.");
+		
 		double lR = std::stod(argv[3]);
+		if (!std::isfinite(lR) || lR <= 0.0)//eviter <0 et inf
+			throw std::invalid_argument("learning rate doit etre positif");
+
 		train T(data, it, lR);
 		if (T.parse())
 			T.training();
 	}
 	catch (const std::out_of_range &e)
 	{
-		std::cerr << "arg hors limites" << e.what() << std::endl;
+		std::cerr << "Argument hors limites" << std::endl;
 	}
 	catch (const std::invalid_argument &e)
 	{
-		std::cerr << "invalid arg" << e.what() << std::endl;
+		std::string status = e.what();
+		if (status == "stoi")
+			status = "Mauvaise demande du nombre d'iterations";
+		else if (status == "stod")
+			status = "Mauvais demande du taux d'apprentissage";
+			
+		std::cerr << "Invalid argument: " << status << std::endl;
 	}
 }
