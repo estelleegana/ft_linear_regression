@@ -8,7 +8,7 @@ train::~train() {}
 // ========================= PARSING =========================
 int train::parse()
 {
-	std::cout << BOLD << "================ training parsing ================" << RESET << std::endl;
+	// std::cout << BOLD << "================ training parsing ================" << RESET << std::endl;
 	// parser le fichier
 	std::string line;
 	getline(_data_file, line);
@@ -65,7 +65,7 @@ double train::norme_prix(int prix)
 
 void train::training()
 {
-	std::cout << BOLD << "================ training exec ================" << RESET << std::endl;
+	// std::cout << BOLD << "================ training exec ================" << RESET << std::endl;
 
 	double tmpt1 = 0;
 	double tmpt0 = 0;
@@ -106,7 +106,7 @@ void train::training()
 	if (!thetas.is_open())
 		std::cerr << "Error: can't create output file\n";
 	thetas << "theta1,theta0\n";
-	thetas << _theta1 << "," << _theta0;
+	thetas << std::fixed << std::setprecision(2) << _theta1 << "," << _theta0;
 }
 
 int main(int argc, char **argv)
